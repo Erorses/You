@@ -1,0 +1,341 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>It's You 💕</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#030307;overflow:hidden;font-family:Arial}
+canvas{display:block;width:100vw;height:100vh}
+#message{
+position:fixed;bottom:13%;left:0;width:100%;
+text-align:center;color:#ff9acb;font-size:clamp(28px,6vw,42px);
+font-weight:bold;text-shadow:0 0 12px #ff4fa3,0 0 28px #ff168a;
+opacity:0;transform:translateY(20px);transition:1.5s;
+pointer-events:none
+}
+#message.show{opacity:1;transform:translateY(0)}
+#hint{
+position:fixed;bottom:7%;left:0;width:100%;
+text-align:center;color:#aaa;font-size:14px
+}
+#again{
+position:fixed;bottom:2%;left:50%;transform:translateX(-50%);
+padding:10px 24px;border:1px solid #ff69ad;border-radius:25px;
+background:#160b16;color:#ff9acb;cursor:pointer;opacity:0;
+transition:.5s
+}
+#again.show{opacity:1}
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+<div id="message">It's You 💕</div>
+<div id="hint">Натисни на подарунок</div>
+<button id="again" onclick="resetScene()">Повторити</button>
+
+<script>
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+const message=document.getElementById("message");
+const hint=document.getElementById("hint");
+const again=document.getElementById("again");
+
+let W,H,particles=[],opened=false;
+
+function resize(){
+ W=canvas.width=window.innerWidth;
+ H=canvas.height=window.innerHeight;
+ resetScene();
+}
+window.addEventListener("resize",resize);
+
+
+// МАЛЮВАННЯ ФОРМ
+
+function createShape(type){
+ const temp=document.createElement("canvas");
+ temp.width=W;temp.height=H;
+ const c=temp.getContext("2d");
+ const x=W/2,y=H/2;
+
+ if(type==="gift"){
+  const w=Math.min(190,W*.48),h=125;
+
+  c.shadowColor="#ff174f";c.shadowBlur=25;
+  c.fillStyle="#e6003c";
+  c.fillRect(x-w/2,y-h/2,w,h);
+
+  c.shadowBlur=0;c.fillStyle="#ffdf00";
+  c.fillRect(x-14,y-h/2,28,h);
+
+  c.fillStyle="#fa174e";c.shadowBlur=20;
+  c.fillRect(x-w/2-10,y-h/2-25,w+20,30);
+
+  c.shadowBlur=0;c.fillStyle="#ffdf00";
+  c.fillRect(x-14,y-h/2-25,28,30);
+
+  c.strokeStyle="#ffdf00";c.lineWidth=10;
+  c.beginPath();
+  c.ellipse(x-20,y-h/2-43,22,13,-.5,0,Math.PI*2);
+  c.stroke();
+  c.beginPath();
+  c.ellipse(x+20,y-h/2-43,22,13,.5,0,Math.PI*2);
+  c.stroke();
+  c.fillStyle="#ffdf00";
+  c.beginPath();c.arc(x,y-h/2-43,9,0,Math.PI*2);c.fill();
+ }
+
+ if(type==="flowers"){
+  const tieX=x,tieY=y+155;
+
+  const tulips=[
+   {x:x-82,y:y-72,s:.88,color:"#e94c83",light:"#ff9fbe"},
+   {x:x,y:y-125,s:1.08,color:"#ed4e89",light:"#ffb0c9"},
+   {x:x+82,y:y-72,s:.88,color:"#d93672",light:"#ff91b6"}
+  ];
+
+  // Стебла, що сходяться в одну точку
+  tulips.forEach((t,i)=>{
+   c.strokeStyle="#299c50";
+   c.lineWidth=6;
+   c.lineCap="round";
+
+   c.beginPath();
+   c.moveTo(t.x,t.y+12);
+   c.bezierCurveTo(
+    t.x+(tieX-t.x)*.12,t.y+75,
+    tieX+(t.x-tieX)*.18,tieY-55,
+    tieX,tieY
+   );
+   c.stroke();
+
+   // Довгі загострені листки
+   c.fillStyle="#36b75d";
+
+   c.beginPath();
+   c.moveTo(t.x,t.y+75);
+   c.bezierCurveTo(t.x-12,t.y+45,t.x-38,t.y+30,t.x-39,t.y+7);
+   c.bezierCurveTo(t.x-12,t.y+24,t.x+3,t.y+55,t.x,t.y+75);
+   c.fill();
+
+   c.beginPath();
+   c.moveTo(t.x+2,t.y+100);
+   c.bezierCurveTo(t.x+12,t.y+72,t.x+36,t.y+57,t.x+39,t.y+35);
+   c.bezierCurveTo(t.x+10,t.y+51,t.x-1,t.y+76,t.x+2,t.y+100);
+   c.fill();
+
+   // Тонка центральна жилка листка
+   c.strokeStyle="#70d888";
+   c.lineWidth=1;
+   c.beginPath();
+   c.moveTo(t.x,t.y+72);
+   c.lineTo(t.x-27,t.y+18);
+   c.stroke();
+  });
+
+  // ФУНКЦІЯ МАЛЮВАННЯ ТЮЛЬПАНА
+  tulips.forEach(t=>{
+   c.save();
+   c.translate(t.x,t.y);
+   c.scale(t.s,t.s);
+
+   // Тінь під пелюстками
+   c.fillStyle="#b92b61";
+   c.beginPath();
+   c.ellipse(0,5,17,12,0,0,Math.PI*2);
+   c.fill();
+
+   // ЛІВА ПЕЛЮСТКА
+   c.fillStyle=t.color;
+   c.beginPath();
+   c.moveTo(-2,8);
+   c.bezierCurveTo(-24,5,-34,-17,-25,-42);
+   c.bezierCurveTo(-20,-52,-10,-36,-5,-25);
+   c.bezierCurveTo(-7,-10,-5,0,-2,8);
+   c.fill();
+
+   // ЦЕНТРАЛЬНА ПЕЛЮСТКА
+   c.fillStyle=t.light;
+   c.beginPath();
+   c.moveTo(-10,8);
+   c.bezierCurveTo(-15,-12,-12,-43,-3,-54);
+   c.quadraticCurveTo(0,-59,3,-54);
+   c.bezierCurveTo(12,-43,15,-12,10,8);
+   c.quadraticCurveTo(0,14,-10,8);
+   c.fill();
+
+   // ПРАВА ПЕЛЮСТКА
+   c.fillStyle=t.color;
+   c.beginPath();
+   c.moveTo(2,8);
+   c.bezierCurveTo(24,5,34,-17,25,-42);
+   c.bezierCurveTo(20,-52,10,-36,5,-25);
+   c.bezierCurveTo(7,-10,5,0,2,8);
+   c.fill();
+
+   // Внутрішні лінії пелюсток
+   c.strokeStyle="rgba(255,225,235,.65)";
+   c.lineWidth=1.3;
+
+   c.beginPath();
+   c.moveTo(-7,3);
+   c.quadraticCurveTo(-14,-22,-22,-39);
+   c.stroke();
+
+   c.beginPath();
+   c.moveTo(0,5);
+   c.quadraticCurveTo(0,-25,0,-49);
+   c.stroke();
+
+   c.beginPath();
+   c.moveTo(7,3);
+   c.quadraticCurveTo(14,-22,22,-39);
+   c.stroke();
+
+   // Основа бутона
+   c.fillStyle="#bd3164";
+   c.beginPath();
+   c.ellipse(0,7,11,5,0,0,Math.PI*2);
+   c.fill();
+
+   c.restore();
+  });
+
+  // Стрічка навколо стебел
+  c.strokeStyle="#ffda55";
+  c.lineWidth=6;
+  c.lineCap="round";
+
+  c.beginPath();
+  c.moveTo(tieX-15,tieY-5);
+  c.lineTo(tieX+15,tieY-5);
+  c.stroke();
+
+  c.strokeStyle="#ffda55";
+  c.lineWidth=4;
+
+  c.beginPath();
+  c.moveTo(tieX-10,tieY);
+  c.lineTo(tieX-20,tieY+20);
+  c.lineTo(tieX-3,tieY+13);
+  c.stroke();
+
+  c.beginPath();
+  c.moveTo(tieX+10,tieY);
+  c.lineTo(tieX+20,tieY+20);
+  c.lineTo(tieX+3,tieY+13);
+  c.stroke();
+ }
+
+ // Перетворення зображення на точки
+ const data=c.getImageData(0,0,W,H).data;
+ const targets=[];
+
+ for(let py=0;py<H;py+=4){
+  for(let px=0;px<W;px+=4){
+   const i=(py*W+px)*4;
+   if(data[i+3]>100){
+    targets.push({
+     x:px,y:py,
+     color:`rgb(${data[i]},${data[i+1]},${data[i+2]})`
+    });
+   }
+  }
+ }
+ return targets;
+}
+
+
+// ЧАСТИНКИ
+
+function setShape(type,scattered=false){
+ const targets=createShape(type);
+ particles=targets.map(t=>({
+  x:scattered?Math.random()*W:W/2+(Math.random()-.5)*W,
+  y:scattered?Math.random()*H:H/2+(Math.random()-.5)*H,
+  tx:t.x,ty:t.y,color:t.color,
+  size:1.5+Math.random()*1.5
+ }));
+}
+
+
+// АНІМАЦІЯ
+
+function draw(){
+ ctx.clearRect(0,0,W,H);
+
+ particles.forEach(p=>{
+  p.x+=(p.tx-p.x)*.065;
+  p.y+=(p.ty-p.y)*.065;
+
+  ctx.fillStyle=p.color;
+  ctx.shadowColor=p.color;
+  ctx.shadowBlur=8;
+
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+  ctx.fill();
+ });
+
+ ctx.shadowBlur=0;
+ requestAnimationFrame(draw);
+}
+
+
+// ВІДКРИТТЯ
+
+function openGift(e){
+ if(opened)return;
+
+ const rect=canvas.getBoundingClientRect();
+ const mx=e.clientX-rect.left;
+ const my=e.clientY-rect.top;
+
+ if(Math.abs(mx-W/2)>Math.min(120,W*.45)||
+    Math.abs(my-H/2)>120)return;
+
+ opened=true;
+ hint.style.opacity="0";
+
+ // Розліт частинок
+ particles.forEach(p=>{
+  p.tx=Math.random()*W;
+  p.ty=Math.random()*H;
+ });
+
+ // Формування букета
+ setTimeout(()=>setShape("flowers",true),900);
+
+ // Напис
+ setTimeout(()=>{
+  message.classList.add("show");
+  again.classList.add("show");
+ },4000);
+}
+
+
+// ПОВТОРЕННЯ
+
+function resetScene(){
+ opened=false;
+ message.classList.remove("show");
+ again.classList.remove("show");
+ hint.style.opacity="1";
+ setShape("gift",false);
+}
+
+
+// ЗАПУСК
+
+resize();
+resetScene();
+draw();
+canvas.addEventListener("click",openGift);
+
+</script>
+</body>
+</html>
